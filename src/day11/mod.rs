@@ -28,8 +28,12 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 */
 mod tests;
 
+use std::collections::HashSet;
+
 use regex::Regex;
 
+
+#[derive(PartialEq, Eq, Clone, Debug, PartialOrd, Ord, Hash)]
 pub struct Accumulator {
     acc: isize,
 }
@@ -42,6 +46,7 @@ impl std::fmt::Display for Accumulator {
 
 pub trait Instruction {
     fn execute(self: &Self, state: Accumulator) -> Accumulator;
+    fn coexecute(self: &Self, costates: Vec<Accumulator>) -> Vec<Accumulator>;
 }
 
 struct Program {
@@ -84,6 +89,11 @@ impl Instruction for Add {
             acc: (state.acc + self.in_offset.value),
         }
     }
+
+    fn coexecute(self: &Self, costates: Vec<Accumulator>) -> Vec<Accumulator> {
+        let coinstruction = add(-self.in_offset.value);
+        costates.into_iter().map(|s| coinstruction.execute(s)).collect()
+    }
 }
 
 impl Instruction for Subtract {
@@ -92,15 +102,28 @@ impl Instruction for Subtract {
             acc: (self.in_offset.value - state.acc),
         }
     }
+
+    fn coexecute(self: &Self, costates: Vec<Accumulator>) -> Vec<Accumulator> {
+        let coinstruction = self;
+        costates.into_iter().map(|s| coinstruction.execute(s)).collect()
+    }
 }
 
 impl Instruction for Program {
     fn execute(&self, state: Accumulator) -> Accumulator {
         let mut current_state: Accumulator = state;
-        for instruction in &self.instructions {
+        for instruction in self.instructions.iter() {
             current_state = instruction.execute(current_state)
         }
         current_state
+    }
+
+    fn coexecute(self: &Self, costates: Vec<Accumulator>) -> Vec<Accumulator> {
+        let mut current_costates = costates;
+        for coinstruction in self.instructions.iter().rev() {
+            current_costates = coinstruction.coexecute(current_costates)
+        }
+        current_costates
     }
 }
 
@@ -116,6 +139,20 @@ impl Instruction for Conditional {
         } else {
             state
         }
+    }
+
+    fn coexecute(self: &Self, costates: Vec<Accumulator>) -> Vec<Accumulator> {
+        // Prevent duplicates.
+        let mut new_costates_set : HashSet<Accumulator> = HashSet::new();
+
+        for cs in costates.into_iter() {
+            // Two cases. Either the instruction executed or it didn't.
+            let candidate_costates = std::iter::chain(self.instruction.coexecute(vec![cs.clone()]).into_iter(), [cs.clone()].into_iter());
+
+            new_costates_set.extend(candidate_costates.into_iter().filter(|s| self.execute(s.clone()) == cs.clone()));
+        }
+
+        new_costates_set.into_iter().collect()
     }
 }
 

@@ -17,7 +17,8 @@ pub fn main() {
     let prog = read_program(&input_path);
 
     let system = make_accumulator(input_item_number);
-    println!("Location ID: {}", prog.execute(system));
+    let costates = prog.coexecute(vec![system]);
+    println!("Number of Costates: {}", costates.len());   
 }
 
 fn read_program(path : &Path) -> Box<dyn Instruction> {

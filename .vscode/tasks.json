@@ -5,7 +5,7 @@
             "label": "Day 11",
             "type": "shell",
             "command": "cargo",
-            "args": ["run", "--bin", "day11", "data/day11/day11.txt", "2026"],
+            "args": ["run", "-r", "--bin", "day11", "data/day11/day11.txt", "2026"],
             "problemMatcher": ["$rustc"],
             "presentation": {
                 "reveal": "always",
