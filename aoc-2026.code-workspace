@@ -1,0 +1,12 @@
+{
+	"folders": [
+		{
+			"path": "."
+		}
+	],
+	"settings": {
+		"terminal.integrated.env.linux": {
+			"AOC_2026_TEST_DIRECTORY" : "${workspaceFolder}/data/"
+		}
+	}
+}
